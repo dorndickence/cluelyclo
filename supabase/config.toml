@@ -1,0 +1,15 @@
+project_id = "cluelyclo"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+major_version = 15
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.send-otp]
+verify_jwt = false

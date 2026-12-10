@@ -1,0 +1,30 @@
+{
+  "name": "@cluelyclo/desktop",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist-main/index.js",
+  "scripts": {
+    "dev": "concurrently -k \"vite --port 5173\" \"tsup src/main/index.ts src/main/preload.ts --format cjs --external electron --outDir dist-main --watch --onSuccess \\\"electron .\\\"\"",
+    "build:main": "tsup src/main/index.ts src/main/preload.ts --format cjs --external electron --outDir dist-main --clean",
+    "build:renderer": "vite build",
+    "build": "npm run build:main && npm run build:renderer",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@cluelyclo/shared": "*",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^35.0.0",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}

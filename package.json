@@ -1,0 +1,28 @@
+{
+  "name": "cluelyclo-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack Windows-first real-time AI interview/meeting overlay & anti-cheat telemetry benchmark (Gemini + Deepgram)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm --workspace=@cluelyclo/shared run build",
+    "build:server": "npm --workspace=@cluelyclo/server run build",
+    "build:desktop": "npm --workspace=@cluelyclo/desktop run build",
+    "build:web": "npm --workspace=@cluelyclo/web run build",
+    "build": "npm run build:shared && npm run build:server && npm run build:desktop && npm run build:web",
+    "dev:server": "npm --workspace=@cluelyclo/server run dev",
+    "dev:web": "npm --workspace=@cluelyclo/web run dev",
+    "dev:desktop": "npm --workspace=@cluelyclo/desktop run dev",
+    "dev:all": "concurrently -n SERVER,WEB,DESKTOP -c green,blue,magenta \"npm --workspace=@cluelyclo/server run dev\" \"npm --workspace=@cluelyclo/web run dev\" \"npm --workspace=@cluelyclo/desktop run dev\"",
+    "start:all": "concurrently -n SERVER,WEB,DESKTOP -c green,blue,magenta \"npm --workspace=@cluelyclo/server run start\" \"npm --workspace=@cluelyclo/web run start\" \"npm --workspace=@cluelyclo/desktop run start\"",
+    "test": "npm --workspace=@cluelyclo/server test",
+    "typecheck": "npm --workspace=@cluelyclo/shared run typecheck && npm --workspace=@cluelyclo/server run typecheck && npm --workspace=@cluelyclo/desktop run typecheck && npm --workspace=@cluelyclo/web run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
