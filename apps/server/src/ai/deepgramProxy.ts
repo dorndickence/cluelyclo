@@ -41,9 +41,36 @@ interface ManagedStream {
  */
 export class DeepgramStreamManager {
   private readonly streams = new Map<string, ManagedStream>();
+  private readonly pendingInterim = new Map<
+    string,
+    Partial<Record<AudioChannel, { speaker: 'candidate' | 'interviewer'; text: string; timestamp: string }>>
+  >();
 
   private makeKey(sessionId: string, channel: AudioChannel): string {
     return `${sessionId}:${channel}`;
+  }
+
+  getPendingInterim(sessionId: string): Array<{
+    channel: AudioChannel;
+    speaker: 'candidate' | 'interviewer';
+    text: string;
+    timestamp: string;
+  }> {
+    const entry = this.pendingInterim.get(sessionId);
+    if (!entry) return [];
+    const out: Array<{
+      channel: AudioChannel;
+      speaker: 'candidate' | 'interviewer';
+      text: string;
+      timestamp: string;
+    }> = [];
+    for (const ch of ['system', 'mic'] as const) {
+      const item = entry[ch];
+      if (item && item.text.trim()) {
+        out.push({ channel: ch, ...item });
+      }
+    }
+    return out.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   }
 
   async startStream(params: {
@@ -124,7 +151,10 @@ export class DeepgramStreamManager {
       const speaker = params.channel === 'mic' ? 'candidate' : 'interviewer';
       const timestamp = new Date().toISOString();
 
+      const sessionInterim = this.pendingInterim.get(params.sessionId) ?? {};
       if (isFinal) {
+        delete sessionInterim[params.channel];
+        this.pendingInterim.set(params.sessionId, sessionInterim);
         void transcriptsRepo.insert({
           sessionId: params.sessionId,
           channel: params.channel,
@@ -133,6 +163,9 @@ export class DeepgramStreamManager {
           isFinal: true,
           confidence,
         });
+      } else {
+        sessionInterim[params.channel] = { speaker, text, timestamp };
+        this.pendingInterim.set(params.sessionId, sessionInterim);
       }
 
       params.callbacks.onTranscript({

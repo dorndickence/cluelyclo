@@ -143,6 +143,7 @@ async function handleAiQuery(
     prompt: msg.prompt,
     screenshotBase64: msg.screenshotBase64,
     preferDeepModel: msg.preferDeepModel,
+    latestTranscriptLines: msg.latestTranscriptLines,
   });
 
   if (!parsed.success) {
@@ -168,12 +169,53 @@ async function handleAiQuery(
     return;
   }
 
-  const recentTranscripts = await transcriptsRepo.listRecentForPrompt(session.id, 18);
+  const dbTranscripts = await transcriptsRepo.listRecentForPrompt(session.id, 10);
+  const pendingInterims = deepgramManager.getPendingInterim(session.id);
+
+  // Merge DB finalized lines with any live interim transcripts (from server Deepgram or client UI)
+  const mergedTranscripts = [...dbTranscripts];
+  for (const interim of pendingInterims) {
+    const last = mergedTranscripts[mergedTranscripts.length - 1];
+    if (!last || last.text.trim() !== interim.text.trim()) {
+      mergedTranscripts.push({
+        id: `interim-${interim.channel}`,
+        sessionId: session.id,
+        channel: interim.channel,
+        speaker: interim.speaker,
+        text: interim.text,
+        isFinal: false,
+        confidence: 1,
+        createdAt: interim.timestamp,
+      });
+    }
+  }
+  if (parsed.data.latestTranscriptLines && parsed.data.latestTranscriptLines.length > 0) {
+    for (const line of parsed.data.latestTranscriptLines) {
+      const trimmed = line.text.trim();
+      if (!trimmed) continue;
+      const alreadyPresent = mergedTranscripts
+        .slice(-4)
+        .some((t) => t.text.trim() === trimmed);
+      if (!alreadyPresent) {
+        mergedTranscripts.push({
+          id: `client-${mergedTranscripts.length}`,
+          sessionId: session.id,
+          channel: line.speaker === 'candidate' ? 'mic' : 'system',
+          speaker: line.speaker,
+          text: trimmed,
+          isFinal: line.isFinal,
+          confidence: 1,
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+
   const built = buildGeminiPrompt({
     mode: parsed.data.mode,
     userPrompt: parsed.data.prompt,
     systemContext: session.systemContext,
-    recentTranscripts,
+    recentTranscripts: mergedTranscripts,
     hasScreenshot: Boolean(parsed.data.screenshotBase64),
   });
 

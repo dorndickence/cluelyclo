@@ -41,6 +41,8 @@ export function App() {
   const [aiError, setAiError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const activeRequestIdRef = useRef<string | null>(null);
+  const transcriptsRef = useRef<LiveTranscriptItem[]>([]);
+  transcriptsRef.current = transcripts;
 
   const logTelemetry = useCallback(
     (eventType: TelemetryEventType, metadata: Record<string, unknown> = {}) => {
@@ -97,6 +99,12 @@ export function App() {
         }
       }
 
+      const latestTranscriptLines = transcriptsRef.current.slice(-4).map((t) => ({
+        speaker: t.speaker,
+        text: t.text,
+        isFinal: t.isFinal,
+      }));
+
       const sent = wsClient.send({
         type: 'ai_query',
         requestId,
@@ -105,6 +113,7 @@ export function App() {
         prompt: opts.prompt,
         screenshotBase64,
         preferDeepModel: opts.preferDeepModel,
+        latestTranscriptLines,
       });
 
       if (!sent) {

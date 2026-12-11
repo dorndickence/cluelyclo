@@ -65,6 +65,16 @@ export const aiQuerySchema = z.object({
   prompt: z.string().max(4000).default(''),
   screenshotBase64: z.string().max(6_000_000).optional(),
   preferDeepModel: z.boolean().optional().default(false),
+  latestTranscriptLines: z
+    .array(
+      z.object({
+        speaker: z.enum(['candidate', 'interviewer']),
+        text: z.string().max(1500),
+        isFinal: z.boolean(),
+      })
+    )
+    .max(6)
+    .optional(),
 });
 
 export const initializePaystackSchema = z.object({

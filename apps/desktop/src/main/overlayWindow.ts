@@ -1,4 +1,5 @@
 import { BrowserWindow, screen } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
 
 export interface OverlayState {
@@ -47,10 +48,12 @@ export function createOverlayWindow(): BrowserWindow {
   overlayWin.setContentProtection(state.contentProtection);
 
   const devUrl = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
+  const distHtml = path.join(__dirname, '../dist-renderer/index.html');
   if (!process.env.NODE_ENV || process.env.NODE_ENV === 'development') {
-    void loadDevWithRetry(overlayWin, devUrl, 8);
+    const retries = fs.existsSync(distHtml) ? 0 : 8;
+    void loadDevWithRetry(overlayWin, devUrl, distHtml, retries);
   } else {
-    void overlayWin.loadFile(path.join(__dirname, '../dist-renderer/index.html'));
+    void overlayWin.loadFile(distHtml);
   }
 
   overlayWin.on('closed', () => {
@@ -63,6 +66,7 @@ export function createOverlayWindow(): BrowserWindow {
 async function loadDevWithRetry(
   win: BrowserWindow,
   devUrl: string,
+  distHtml: string,
   retriesLeft: number
 ): Promise<void> {
   try {
@@ -72,10 +76,10 @@ async function loadDevWithRetry(
     if (retriesLeft > 0) {
       await new Promise((r) => setTimeout(r, 500));
       if (!win.isDestroyed()) {
-        await loadDevWithRetry(win, devUrl, retriesLeft - 1);
+        await loadDevWithRetry(win, devUrl, distHtml, retriesLeft - 1);
       }
     } else {
-      await win.loadFile(path.join(__dirname, '../dist-renderer/index.html'));
+      await win.loadFile(distHtml);
     }
   }
 }

@@ -27,6 +27,11 @@ export type ClientWsMessage =
       prompt: string;
       screenshotBase64?: string;
       preferDeepModel?: boolean;
+      latestTranscriptLines?: Array<{
+        speaker: 'candidate' | 'interviewer';
+        text: string;
+        isFinal: boolean;
+      }>;
     }
   | {
       type: 'ai_cancel';

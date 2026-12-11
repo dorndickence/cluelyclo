@@ -127,5 +127,51 @@ describe('AI RateLimiter, Cache, ContextBuilder & SQL Translator', () => {
     assert.ok(built.userText.length < 6000);
     assert.ok(built.systemInstruction.length < 4000);
     assert.ok(built.userText.includes('Question part 39'));
+    assert.ok(built.userText.includes('CURRENT LATEST UTTERANCE (focus here):'));
+  });
+
+  it('isolates the very latest interviewer question from older history', () => {
+    const built = buildGeminiPrompt({
+      mode: 'quick_answer',
+      userPrompt: '',
+      systemContext: '',
+      recentTranscripts: [
+        {
+          id: '1',
+          sessionId: 's1',
+          channel: 'system',
+          speaker: 'interviewer',
+          text: 'Old question: What is REST?',
+          isFinal: true,
+          confidence: 1,
+          createdAt: '2026-01-01T00:00:01Z',
+        },
+        {
+          id: '2',
+          sessionId: 's1',
+          channel: 'mic',
+          speaker: 'candidate',
+          text: 'REST uses HTTP verbs.',
+          isFinal: true,
+          confidence: 1,
+          createdAt: '2026-01-01T00:00:02Z',
+        },
+        {
+          id: '3',
+          sessionId: 's1',
+          channel: 'system',
+          speaker: 'interviewer',
+          text: 'Current question: How does Raft leader election work?',
+          isFinal: false,
+          confidence: 0.95,
+          createdAt: '2026-01-01T00:00:03Z',
+        },
+      ],
+      hasScreenshot: false,
+    });
+
+    const currentSection = built.userText.split('CURRENT LATEST UTTERANCE (focus here):')[1] || '';
+    assert.ok(currentSection.includes('How does Raft leader election work?'));
+    assert.ok(!currentSection.includes('What is REST?'));
   });
 });
